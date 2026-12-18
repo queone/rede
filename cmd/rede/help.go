@@ -12,34 +12,24 @@ const helpBody = `Usage
   rede COMMAND [OPTIONS] [ARGUMENTS]
 
 Commands
-  start -a AGENT -n NAME REPO
-    Start the host if it is not running, then start a claude or codex implementer
-    named NAME in REPO, the root of a Git work tree. Print the name and the agent's
-    session ID. Write the session's files in the state folder.
+  event REPO TAG
+    Read the facts about REPO's release TAG and about each repository under the
+    root that adopts it, make one read-only Claude call, and write a note for each
+    repository that needs to know. REPO must be gavel. Change no repository; write
+    the notes and the log in the state folder.
 
-  send [-t DURATION] NAME TEXT
-  send [-t DURATION] -f FILE NAME
-    Send TEXT, or the text of FILE, to NAME as one turn, then wait as rede wait does.
-    Update NAME's record in the state folder.
+  notes [-a]
+    Print the open notes for the repository that holds this folder, which must sit
+    directly under the root, that this session has not seen. Record them as seen in
+    the state folder. Print nothing when there is nothing new.
 
-  wait [-t DURATION] NAME
-    Wait until NAME's turn ends or a permission prompt waits. Print reply and the
-    reply text, or one prompt ID TOOL TARGET line and its input per waiting prompt.
-    Change no files.
+  close ID useful|wrong REASON
+    Close note ID as useful or wrong, with REASON. Write the note and the log in
+    the state folder.
 
-  answer NAME ID allow|deny [-r REASON] [-t DURATION]
-    Answer NAME's waiting prompt ID, then wait as rede wait does. Record the answer
-    and REASON in NAME's record.
-
-  list
-    Print each session's name, agent, state and repository. Change no files.
-
-  stop NAME
-    End NAME's agent process and keep its record. Update the record.
-
-  serve
-    Run the host in the foreground; rede start runs it in the background. Write the
-    socket and the session records in the state folder.
+  log
+    Print the counts of events, calls, notes and closes, and the spend. Change no
+    files.
 
   help
     Print this help. Change no files.
@@ -48,26 +38,23 @@ Commands
     Print the version. Change no files.
 
 Options
-  -a, --agent AGENT          The agent to start: claude or codex.
-  -n, --name NAME            The session's name.
-  -f, --file FILE            Read the turn's text from FILE.
-  -t, --timeout DURATION     How long to wait, such as 90s or 10m (default 10m).
-  -r, --reason REASON        Why the prompt is allowed or denied.
+  -a, --all                  Print every open note, seen or not.
   -v, --version              Print the version. Change no files.
   -h, -?, --help             Print this help. Change no files.
 
 Environment
+  REDE_ROOT                  The folder that holds the repositories (default
+                             ~/code).
   REDE_STATE                 The state folder (default $XDG_STATE_HOME/rede, else
                              ~/.local/state/rede).
-  CLAUDE_CONFIG_DIR          The Claude agent home (default ~/.claude).
-  CODEX_HOME                 The Codex agent home (default ~/.codex).
+  REDE_SESSION               The session that reads notes (default
+                             $CLAUDE_CODE_SESSION_ID, else $CODEX_THREAD_ID).
 
 Examples
-  rede start -a claude -n app1 ~/code/app
-  rede send app1 "Add a test for the parser"
-  rede answer app1 1 allow
-  rede answer app1 2 deny -r "Write only inside the repository"
-  rede stop app1
+  rede event gavel v0.67.0
+  rede notes
+  rede close 3f2a9c1b0d4e useful "updated check.sh before the update"
+  rede log
 `
 
 const (

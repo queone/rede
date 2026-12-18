@@ -3,7 +3,6 @@ package state
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -45,18 +44,5 @@ func TestEnsureMakesAPrivateFolder(t *testing.T) {
 	os.WriteFile(f, nil, 0o600)
 	if err := Ensure(f); err == nil {
 		t.Error("a file passed as the state folder")
-	}
-}
-
-func TestSocketRefusesALongPath(t *testing.T) {
-	t.Parallel()
-	if p, err := Socket("/tmp/rd"); err != nil || p != "/tmp/rd/rede.sock" {
-		t.Errorf("short: %s %v", p, err)
-	}
-	if _, err := Socket("/" + strings.Repeat("d", 120)); err == nil || !strings.Contains(err.Error(), "REDE_STATE") {
-		t.Errorf("long: %v", err)
-	}
-	if SessionDir("/s", "n") != "/s/sessions/n" {
-		t.Error("SessionDir")
 	}
 }

@@ -1,13 +1,10 @@
-// Package agent runs one implementer agent process and turns its protocol into rede events.
+// Package agent runs one read-only agent call for rede's analysis, and keeps what rede knows about agent
+// homes and session variables.
 //
-// The host depends only on the Agent and Session interfaces, so a transport can change later. Each
-// adapter launches its agent with no user, project or local setting, and no user rule, that could approve
-// an action or run a hook: a session takes instructions from files, and approvals only from rede.
+// A call gets the facts rede gathered and no tools, so it reads nothing else and acts on nothing.
 package agent
 
 import (
-	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,63 +12,8 @@ import (
 	"strings"
 )
 
-// Prompt is one permission prompt that waits for the supervisor.
-type Prompt struct {
-	ID     string          `json:"id"`
-	Tool   string          `json:"tool"`
-	Target string          `json:"target"`
-	Input  json.RawMessage `json:"input"`
-}
-
-// Event is one thing a session reports: a prompt, the end of a turn, a turn error, or the process exit.
-type Event struct {
-	Prompt *Prompt
-	Reply  *string
-	Err    error
-	Exited bool
-}
-
-// Spec says where and how to start an implementer.
-type Spec struct {
-	Name      string   // session name
-	Repo      string   // absolute path of the repository root
-	Dir       string   // the session's folder in the state folder
-	GrantFile string   // the grant file in Dir
-	Env       []string // the process variables, already cleaned
-}
-
-// Session is one running implementer.
-type Session interface {
-	// ID returns the agent's own session ID.
-	ID() string
-	// Send starts a turn with text.
-	Send(text string) error
-	// Answer answers the waiting prompt id.
-	Answer(id string, allow bool, reason string) error
-	// Events returns the channel of the session's events; it closes after the process exits.
-	Events() <-chan Event
-	// Stop ends the agent process.
-	Stop() error
-}
-
-// Agent starts sessions of one agent.
-type Agent interface {
-	Start(spec Spec) (Session, error)
-}
-
-// New returns the adapter for name: claude or codex.
-func New(name string) (Agent, error) {
-	switch name {
-	case "claude":
-		return claudeAgent{}, nil
-	case "codex":
-		return codexAgent{}, nil
-	}
-	return nil, fmt.Errorf("unknown agent %q; use claude or codex", name)
-}
-
-// sessionVars are the variables that carry a supervisor session's identity or messaging. The host starts
-// no agent with them, so an implementer never runs as its supervisor's child session.
+// sessionVars are the variables that carry a calling agent session's identity or messaging. rede starts no
+// agent with them, so a call never runs as the caller's child session.
 var sessionVars = map[string]bool{
 	// Claude Code session.
 	"CLAUDECODE":                                true,
@@ -97,6 +39,8 @@ var sessionVars = map[string]bool{
 	"CODEX_TOOL_CALL_ID":                      true,
 	"CODEX_VERSION":                           true,
 	"CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS": true,
+	// rede's own session that reads notes.
+	"REDE_SESSION": true,
 }
 
 // SessionVars returns the names of the variables CleanEnv drops, sorted.
@@ -109,8 +53,8 @@ func SessionVars() []string {
 	return out
 }
 
-// CleanEnv returns env without the supervisor's session identity and messaging variables. Config and
-// sign-in variables, such as CLAUDE_CONFIG_DIR, stay.
+// CleanEnv returns env without the caller's session identity and messaging variables. Config and sign-in
+// variables, such as CLAUDE_CONFIG_DIR, stay.
 func CleanEnv(env []string) []string {
 	out := make([]string, 0, len(env))
 	for _, kv := range env {
@@ -120,17 +64,6 @@ func CleanEnv(env []string) []string {
 		}
 	}
 	return out
-}
-
-// setEnv returns env with key set to value.
-func setEnv(env []string, key, value string) []string {
-	out := make([]string, 0, len(env)+1)
-	for _, kv := range env {
-		if k, _, _ := strings.Cut(kv, "="); k != key {
-			out = append(out, kv)
-		}
-	}
-	return append(out, key+"="+value)
 }
 
 // getEnv returns key's value in env.

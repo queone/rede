@@ -1,11 +1,11 @@
 package agent
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestCleanEnvDropsSessionVariablesOnly(t *testing.T) {
@@ -33,15 +33,8 @@ func TestAgentHomesUseTheirVariableElseTheDefault(t *testing.T) {
 	if ClaudeHome(env) != "/c" || CodexHome(env) != "/x" {
 		t.Errorf("set: %s %s", ClaudeHome(env), CodexHome(env))
 	}
-	if got := getEnv(setEnv(env, "CODEX_HOME", "/s"), "CODEX_HOME"); got != "/s" {
-		t.Errorf("setEnv: %s", got)
-	}
-}
-
-func TestNewRefusesAnUnknownAgent(t *testing.T) {
-	t.Parallel()
-	if _, err := New("gemini"); err == nil || !strings.Contains(err.Error(), "claude or codex") {
-		t.Errorf("err = %v", err)
+	if got := getEnv(append(env, "CODEX_HOME=/s"), "CODEX_HOME"); got != "/s" {
+		t.Errorf("getEnv takes the last value: %s", got)
 	}
 }
 
@@ -144,37 +137,68 @@ func TestMakeCodexHomeLinksSignInAndCopiesAgentsOnly(t *testing.T) {
 	}
 }
 
-func TestClaudeTargetNamesWhatTheToolActsOn(t *testing.T) {
+// fakeClaude puts a claude script that runs body on a new PATH and returns that PATH's environment.
+func fakeClaude(t *testing.T, body string) []string {
+	t.Helper()
+	return append(withPath(script(t, "claude", body)+":/usr/bin:/bin"), "CLAUDECODE=1", "CODEX_THREAD_ID=th")
+}
+
+func TestClaudeRunReturnsTheStructuredAnswerAndCost(t *testing.T) {
 	t.Parallel()
-	for in, want := range map[string]string{
-		`{"file_path":"/a","content":"x"}`: "/a",
-		`{"command":"ls"}`:                 "ls",
-		`{"url":"https://x"}`:              "https://x",
-		`{"other":1}`:                      "",
+	seen := filepath.Join(t.TempDir(), "seen")
+	env := fakeClaude(t, `cat > `+seen+`.in; pwd > `+seen+`.dir; ls -A >> `+seen+`.dir; env > `+seen+`.env
+echo '{"type":"result","subtype":"success","is_error":false,"session_id":"s1","total_cost_usd":0.25,`+
+		`"modelUsage":{"claude-opus-5-5":{}},"structured_output":{"notes":[]}}'
+`)
+	a, err := ClaudeCall{Model: "opus", Budget: 2, Schema: "{}", SystemPrompt: "P", Timeout: 5 * time.Second,
+		Env: env, Input: []byte("FACTS")}.Run()
+	if err != nil || string(a.Output) != `{"notes":[]}` || !a.CostKnown || a.Cost != 0.25 || a.SessionID != "s1" ||
+		a.Model != "claude-opus-5-5" {
+		t.Fatalf("answer %+v err %v", a, err)
+	}
+	in, _ := os.ReadFile(seen + ".in")
+	dir, _ := os.ReadFile(seen + ".dir")
+	envText, _ := os.ReadFile(seen + ".env")
+	if string(in) != "FACTS" {
+		t.Errorf("input %q", in)
+	}
+	// The call ran in a folder of its own that held nothing, and rede removed it after.
+	lines := strings.Split(strings.TrimSpace(string(dir)), "\n")
+	if len(lines) != 1 || !strings.HasPrefix(filepath.Base(lines[0]), "call-") {
+		t.Errorf("call folder %q", dir)
+	} else if _, err := os.Stat(lines[0]); err == nil {
+		t.Errorf("call folder %s remains", lines[0])
+	}
+	if strings.Contains(string(envText), "CLAUDECODE=") || strings.Contains(string(envText), "CODEX_THREAD_ID=") {
+		t.Error("a session variable reached the call")
+	}
+}
+
+func TestClaudeRunReportsEachFailure(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct{ body, want string }{
+		"exit":   {"echo broke >&2; exit 4\n", "status 4; its stderr ends: broke"},
+		"text":   {"echo hello\n", "printed no JSON result"},
+		"error":  {`echo '{"subtype":"error_max_budget_usd","is_error":true,"total_cost_usd":2}'` + "\n", "reported an error"},
+		"schema": {`echo '{"subtype":"success","total_cost_usd":0.5,"result":"prose"}'` + "\n", "did not match the notes schema"},
 	} {
-		if got := claudeTarget(json.RawMessage(in)); got != want {
-			t.Errorf("claudeTarget(%s) = %q, want %q", in, got, want)
+		a, err := ClaudeCall{Model: "m", Timeout: 5 * time.Second, Env: fakeClaude(t, c.body)}.Run()
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: %v", name, err)
+		}
+		if (name == "error" || name == "schema") != a.CostKnown {
+			t.Errorf("%s: cost known %v", name, a.CostKnown)
 		}
 	}
 }
 
-func TestClaudeArgsKeepGrantAndInstructionsApart(t *testing.T) {
+func TestClaudeArgsMakeAReadOnlyToolFreeCall(t *testing.T) {
 	t.Parallel()
-	args := strings.Join(ClaudeArgs("id", "n", "/g", "INSTR"), "|")
-	for _, want := range []string{"--setting-sources||", "--permission-prompt-tool|stdio",
-		"--append-system-prompt-file|/g", "--append-system-prompt|INSTR", "--strict-mcp-config"} {
-		if !strings.Contains(args, want) {
-			t.Errorf("args lack %s: %s", want, args)
-		}
-	}
-}
-
-func TestTailBufferKeepsTheLastTwoKiB(t *testing.T) {
-	t.Parallel()
-	var b tailBuffer
-	b.Write([]byte(strings.Repeat("a", 3000)))
-	b.Write([]byte("end"))
-	if s := b.String(); len(s) != 2048 || !strings.HasSuffix(s, "end") {
-		t.Errorf("tail len %d", len(s))
+	got := strings.Join(ClaudeArgs("opus", 2, "S", "P"), "|")
+	want := "-p|--output-format|json|--tools||--safe-mode|--permission-mode|plan|--setting-sources||" +
+		"--strict-mcp-config|--no-session-persistence|--disable-slash-commands|--model|opus|--max-budget-usd|2|" +
+		"--json-schema|S|--system-prompt|P"
+	if got != want {
+		t.Errorf("args\n%s\nwant\n%s", got, want)
 	}
 }

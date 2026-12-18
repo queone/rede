@@ -2,15 +2,11 @@
 package state
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"syscall"
 )
-
-// maxSocketPath is the longest Unix socket path macOS accepts, less its final NUL byte.
-const maxSocketPath = 103
 
 // Dir returns the state folder: $REDE_STATE, else $XDG_STATE_HOME/rede, else ~/.local/state/rede.
 func Dir() (string, error) {
@@ -48,19 +44,4 @@ func Ensure(dir string) error {
 		}
 	}
 	return nil
-}
-
-// Socket returns the host's socket path in dir, or an error when it is too long for a Unix socket.
-func Socket(dir string) (string, error) {
-	p := filepath.Join(dir, "rede.sock")
-	if len(p) > maxSocketPath {
-		return "", errors.New("the state folder path " + dir + " is too long for a socket; " +
-			"set REDE_STATE to a shorter folder, such as /tmp/rede-" + fmt.Sprint(os.Getuid()))
-	}
-	return p, nil
-}
-
-// SessionDir returns the folder that holds one session's files.
-func SessionDir(dir, name string) string {
-	return filepath.Join(dir, "sessions", name)
 }
