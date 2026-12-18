@@ -38,7 +38,7 @@ Allowing a Codex `permissions` prompt grants those permissions for the rest of t
 ### Usage
 
 ```text
-rede v0.0.0
+rede v0.1.0
 Start agent implementer sessions and pass their permission prompts to a supervisor
 github.com/queone/rede
 

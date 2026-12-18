@@ -808,8 +808,14 @@ func TestHelpAndVersion(t *testing.T) {
 	must(t, err)
 	_, after, ok := strings.Cut(string(readme), "### Usage\n\n```text\n")
 	block, _, ok2 := strings.Cut(after, "```\n")
-	if !ok || !ok2 || block != plain {
+	// The first line names the version, which each release changes; the README keeps a valid one.
+	blockVersion, blockRest, _ := strings.Cut(block, "\n")
+	_, plainRest, _ := strings.Cut(plain, "\n")
+	if !ok || !ok2 || blockRest != plainRest {
 		t.Errorf("README Usage block differs from plain help")
+	}
+	if !regexp.MustCompile(`^rede v[0-9]+\.[0-9]+\.[0-9]+$`).MatchString(blockVersion) {
+		t.Errorf("README Usage block starts with %q, not a rede version line", blockVersion)
 	}
 	if _, errs, code := w.rede("bogus"); code != 2 || !strings.Contains(errs, "rede help") {
 		t.Errorf("unknown command: %d %q", code, errs)

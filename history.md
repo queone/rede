@@ -4,6 +4,13 @@ One section per release that made a decision or accepted a risk, newest first, w
 What a release changed is in `CHANGELOG.md` and git, and settled design is in `arch.md`. Search this file
 before you ask to reopen a decision.
 
+## v0.1.1
+
+Decisions:
+
+- The help test compares the `README.md` Usage block with `rede help` without the version line, and only
+  checks that line's form. Each release changes the version, and the v0.1.0 release broke the exact match.
+
 ## v0.1.0
 
 Decisions:

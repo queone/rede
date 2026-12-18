@@ -22,7 +22,7 @@ import (
 	"github.com/queone/rede/internal/state"
 )
 
-const programVersion = "0.1.0"
+const programVersion = "0.1.1"
 
 const (
 	programName = "rede"
