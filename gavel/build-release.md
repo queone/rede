@@ -46,6 +46,8 @@
 - Use only the labels `Decisions:` and `Risks:`, in that order; skip an empty label.
 - Write each label on its own line, then one decision or accepted risk per bullet, with its reason, in
   condensed Simplified Technical English.
+- Use at most 30 words in a bullet and 150 in a section; prep refuses a section over either limit.
+- Do not sign or date bullets.
 - Indent each later line of a bullet by two spaces.
 - When a release replaces an earlier decision, add `(replaced in vX.Y.Z)`, with the new release's version,
   to the end of the old bullet.

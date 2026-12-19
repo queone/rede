@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`gavel` v0.78.0 owns the text above `## Project Rules` in `AGENTS.md`, the text above
+`gavel` v0.80.0 owns the text above `## Project Rules` in `AGENTS.md`, the text above
 `## Project Practices` in guides, and all of `build.sh` and `gavel/ac-template.md`.
 Update these only with `gavel update`. Report faults in the `gavel` repository.
 Edit local sections below those headings here.
