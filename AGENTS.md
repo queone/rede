@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`gavel` v0.71.0 owns the text above `## Project Rules` in `AGENTS.md`, the text above
+`gavel` v0.78.0 owns the text above `## Project Rules` in `AGENTS.md`, the text above
 `## Project Practices` in guides, and all of `build.sh` and `gavel/ac-template.md`.
 Update these only with `gavel update`. Report faults in the `gavel` repository.
 Edit local sections below those headings here.
@@ -30,6 +30,7 @@ Edit local sections below those headings here.
 - Treat a request for a change that needs an AC as approval to write that AC.
 - Work on one AC at a time: start the next only after the Director has reviewed the result of the current one.
 - When a request needs more than one AC, write the first and name the others for the Director, one line each.
+- Write the Director's direction for more than one AC in `arch.md` itself.
 - Search `arch.md`, `history.md`, and `plan.md` for the paths, commands, and terms the change touches before
   you write the AC.
 - Treat each decision recorded in `history.md` as settled until the Director reopens it.
@@ -59,6 +60,8 @@ Edit local sections below those headings here.
 - Write each test of a fix so that it fails without the fix.
 - Update affected docs in the same pass. Keep `README.md` to what a new user needs to start; put edge cases
   and detailed behavior in an `arch.md` Behavior section.
+- When you shorten instructions, keep each rule's requirements, scope, exceptions, limits,
+  required fields and recovery steps.
 - Use repository-relative paths in committed files, never a path under a home folder.
 - Run `./build.sh --markdown` to validate when every file changed since the last commit is a Markdown file.
 - Otherwise, skip the build when the last full build passed and each later edit is to the active AC file.
