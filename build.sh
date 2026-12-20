@@ -13,7 +13,7 @@ set -euo pipefail
 # gavel build finds the stack from the manifests and runs the build. _build_pin
 # names the gavel version that builds this repository; it moves only in a
 # release that changes what gavel build does.
-_build_pin=v0.80.0
+_build_pin=v0.81.0
 _build_module=github.com/queone/gavel
 
 # _launch_private reports whether path $1 is a real entry that this user
