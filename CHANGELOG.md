@@ -3,6 +3,7 @@
 | Version | Summary |
 |---------|---------|
 | Unreleased | |
+| 0.2.4 | Update shared gavel files to v0.85.0 |
 | 0.2.3 | Update shared gavel files to v0.81.1; refill plan.md at 90 |
 | 0.2.2 | Update shared gavel files to v0.80.0 |
 | 0.2.1 | Update shared gavel files to v0.78.0 |

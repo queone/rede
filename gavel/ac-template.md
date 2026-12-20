@@ -15,6 +15,11 @@ Replace each section's instruction lines with its content.
 
 Lead with the concrete outcome in one short paragraph.
 
+## Known Solutions
+
+In one short paragraph, name each standard problem this change faces, its leading solutions, each with a library where one exists, and any approach known to fail.
+Recommend one solution for each and say why it fits. If none fits, or you know no standard problem, say why.
+
 ## In Scope
 
 List each path with what changes in it; leave how it is built to the code.
