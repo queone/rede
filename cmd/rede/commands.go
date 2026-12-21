@@ -15,7 +15,7 @@ import (
 	"github.com/queone/rede/internal/state"
 )
 
-// The limits the Director set for each call (2026-12-18).
+// The limits for each call.
 const (
 	model       = "opus"
 	dailyCalls  = 20

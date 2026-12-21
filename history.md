@@ -8,13 +8,13 @@ before you ask to reopen a decision.
 
 Decisions:
 
-- `rede` is a read-only advisor, not a supervisor. The Director found that a small, dedicated program can
+- `rede` is a read-only advisor, not a supervisor. A small, dedicated program can
   reason about why a repository needs to know something. The supervisor commands, the host and the grant
   leave, so each v0.1.0 supervisor decision no longer applies.
 - The first event is a `gavel` release: `rede event gavel TAG` reads facts about the release and about
   each repository under the root that adopts `gavel`, asks Claude, and writes a note only for an adopter
   that a release fact and an adopter fact together show an effect on.
-- The Director set the limits: model `opus`, 20 calls each local day, 64 KiB of facts, and $2 and
+- The limits are: model `opus`, 20 calls each local day, 64 KiB of facts, and $2 and
   10 minutes each call. A log that cannot be read stops the call, so the cap cannot be passed.
 - The model gets no tools, only the facts. Claude runs with `--tools ""`, `--safe-mode`, no setting
   sources, no MCP servers and no saved session, in an empty folder in the state folder.
