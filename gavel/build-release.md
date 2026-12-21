@@ -6,11 +6,11 @@
 - Keep release work out of routine implementation.
 - Require formatting, static checks, automated tests, and behavior-aligned docs to pass.
 - Run `./build.sh --markdown` (`-m`) when only Markdown files changed since the last commit. It runs only the
-  Markdown checks, refuses any other changed file, and never counts as release evidence.
+  Markdown checks, or the full build when another file changed, and never counts as release evidence.
 - Put the project's own automated checks in an executable `gavel/check.sh`. A full build runs
   `gavel/check.sh before TIER` ahead of its first step and `gavel/check.sh after TIER` after its last;
-  `./build.sh --markdown` runs only the second. TIER is `default`, `markdown` under `--markdown`, or
-  the word after `-c` or `--check=`. The script chooses what each TIER runs.
+  a Markdown-only `./build.sh --markdown` runs only the second. TIER is `markdown` in that run, the
+  word after `-c` or `--check=`, or else `default`. The script chooses what each TIER runs.
 - Only the `after` call of a full build that built a utility has `$GAVEL_CHECK_BIN`, a folder
   with this build's utilities, and in that call `PATH` starts with that folder. Run each check of a
   utility in that call only: in every other, `PATH` is the caller's. Exit nonzero for a TIER the
